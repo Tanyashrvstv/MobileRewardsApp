@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "117653052133",
+    "project_id": "rewards-app-858e4",
+    "storage_bucket": "rewards-app-858e4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:117653052133:android:ec91d8abfe52b5d906920c",
+        "android_client_info": {
+          "package_name": "com.mobilerewardsapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "117653052133-18krv5rneik5elaa6d02qpfp78s689uh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mobilerewardsapp",
+            "certificate_hash": "d638ef46bd6d8bab9c1c2ea43d2a2b7f41705ee3"
+          }
+        },
+        {
+          "client_id": "117653052133-itdaqlej9spdpgbtjb4lqpiuihkjeftd.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC-hbGtlCbwVVr6g6GA0ehMkBKtXI_Jdhg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "117653052133-itdaqlej9spdpgbtjb4lqpiuihkjeftd.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

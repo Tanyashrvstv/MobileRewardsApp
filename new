@@ -1,0 +1,195 @@
+// src/screens/SplashScreen.tsx
+import React, { useState, useEffect, useRef } from "react"; // Added useEffect, useRef
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  TextInput,
+  ActivityIndicator,
+  Animated, // Added Animated
+  Easing,   // Added Easing
+} from "react-native";
+import LinearGradient from "react-native-linear-gradient";
+import auth from "@react-native-firebase/auth";
+import firestore from "@react-native-firebase/firestore";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
+import MaskedView from "@react-native-masked-view/masked-view"; // Added MaskedView
+import { Gift, Star, Sparkles, LogIn, UserPlus } from "lucide-react-native"; // Added LogIn, UserPlus for buttons
+
+interface SplashScreenProps {
+  onSignIn: () => void;
+}
+
+// Reusable Gradient Text Component
+const GradientText = (props: any) => {
+  return (
+    <MaskedView maskElement={<Text {...props} />}>
+      <LinearGradient
+        colors={["#2563eb", "#60a5fa"]} // Example gradient colors
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+      >
+        <Text {...props} style={[props.style, { opacity: 0 }]} />
+      </LinearGradient>
+    </MaskedView>
+  );
+};
+
+export function SplashScreen({ onSignIn }: SplashScreenProps) {
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  // Animation values
+  const fadeAnim = useRef(new Animated.Value(0)).current; // For overall fade-in
+  const slideUpAnim = useRef(new Animated.Value(50)).current; // For card slide-up
+  const featuresSlideUpAnim = useRef(new Animated.Value(30)).current; // For features slide-up
+
+  useEffect(() => {
+    // Configure Google Sign-In (do this once, typically in App.tsx or early)
+    // You might have this configured elsewhere already
+    GoogleSignin.configure({
+      webClientId: 'YOUR_WEB_CLIENT_ID.apps.googleusercontent.com', // Replace with your actual ID
+    });
+
+
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 800,
+        easing: Easing.ease,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideUpAnim, {
+        toValue: 0,
+        duration: 700,
+        delay: 200, // Start slightly after fade
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }),
+      Animated.timing(featuresSlideUpAnim, {
+        toValue: 0,
+        duration: 700,
+        delay: 400, // Start after card
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [fadeAnim, slideUpAnim, featuresSlideUpAnim]);
+
+  const handleEmailAuth = async () => {
+    // ... (your existing handleEmailAuth logic remains the same)
+    if (!email || !password) {
+      alert("Please enter email and password");
+      return;
+    }
+
+    if (isSignUp) {
+      if (!name || !phone) {
+        alert("Please enter name and phone number");
+        return;
+      }
+      if (password !== confirmPassword) {
+        alert("Passwords do not match");
+        return;
+      }
+    }
+
+    setIsLoading(true);
+    try {
+      let userCredential;
+      if (isSignUp) {
+        userCredential = await auth().createUserWithEmailAndPassword(
+          email.trim(),
+          password
+        );
+
+        await userCredential.user.updateProfile({ displayName: name });
+
+        await firestore().collection("users").doc(userCredential.user.uid).set({
+          uid: userCredential.user.uid,
+          name,
+          phone,
+          email: email.trim(),
+          createdAt: firestore.FieldValue.serverTimestamp(),
+        });
+      } else {
+        userCredential = await auth().signInWithEmailAndPassword(
+          email.trim(),
+          password
+        );
+      }
+
+      console.log("Firebase user:", userCredential.user);
+      onSignIn();
+    } catch (e: any) {
+      console.error("Auth error:", e);
+      alert(e.message || "Something went wrong");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    // ... (your existing handleGoogleSignIn logic remains the same)
+     try {
+      await GoogleSignin.hasPlayServices();
+      const { idToken } = await GoogleSignin.signIn();
+      const googleCredential = auth.GoogleAuthProvider.credential(idToken);
+      const userCredential = await auth().signInWithCredential(
+        googleCredential
+      );
+
+      if (userCredential.additionalUserInfo?.isNewUser) {
+        await firestore()
+          .collection("users")
+          .doc(userCredential.user.uid)
+          .set({
+            uid: userCredential.user.uid,
+            name: userCredential.user.displayName,
+            email: userCredential.user.email,
+            createdAt: firestore.FieldValue.serverTimestamp(),
+          });
+      }
+
+      onSignIn();
+    } catch (e: any) {
+      console.error("Google sign-in error:", e.message);
+      // Check for common errors like "SIGN_IN_CANCELLED"
+      if (e.code === '7') { // GoogleSignin.statusCodes.SIGN_IN_CANCELLED (ensure you have access to statusCodes or use the raw code)
+        console.log('User cancelled the Google login flow');
+      } else {
+        alert(e.message || "Google Sign-In failed");
+      }
+    }
+  };
+
+  return (
+    <LinearGradient
+      colors={['#5999ff', '#de3e4e', '#192f6a']} // Adjusted for a more vibrant feel potentially
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.fullScreenGradient} // Changed style name for clarity
+    >
+      <Animated.View style={[styles.container, { opacity: fadeAnim }]}>
+        {/* Logo */}
+        <View style={styles.logoContainer}>
+          <View style={styles.logoCircle}>
+            <Gift size={40} color="white" />
+          </View>
+          <Sparkles size={24} color="#60a5fa" style={styles.sparkle} />
+          <Star size={20} color="#fca5a5" style={styles.star} />
+        </View>
+        <Text style={styles.title}>RewardHub</Text>
+        <Text style={styles.subtitle}>Earn rewards, unlock amazing prizes!</Text>
+
+        {/* Auth Card with Animation */}
+        <Animated.View
+          style={[
+            styles.card,
+            
